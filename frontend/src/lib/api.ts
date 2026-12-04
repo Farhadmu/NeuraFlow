@@ -67,7 +67,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       detail = await res.text();
     }
     if (res.status === 401 || res.status === 403) {
-      detail = `${detail} (Click 'Unlock Operator Key' in the top bar to authenticate.)`;
+      detail = `${detail} (Enter Operator/Admin key to unlock.)`;
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("neuraflow:auth-required", { detail }));
+      }
     }
     throw new Error(detail);
   }

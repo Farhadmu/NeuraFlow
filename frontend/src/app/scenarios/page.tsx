@@ -45,7 +45,7 @@ export default function ScenariosAndResiliencePage() {
     Record<string, { rank: number; score: number; confidence: number; pattern: string }> | null
   >(null);
   const [running, setRunning] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [invalidTestRes, setInvalidTestRes] = useState<Record<string, unknown> | null>(null);
 
   const loadQueue = async () => {
@@ -64,9 +64,9 @@ export default function ScenariosAndResiliencePage() {
       const res = await api.replayScenario(sid);
       setBeforeRanks(res.before);
       setQueue(res.after_queue);
-      setStatusMsg(`Replayed Scenario ${sid} cleanly.`);
+      setStatusMsg({ type: "ok", text: `Replayed Scenario ${sid} cleanly.` });
     } catch (e) {
-      setStatusMsg(e instanceof Error ? e.message : "Scenario replay failed");
+      setStatusMsg({ type: "err", text: e instanceof Error ? e.message : "Scenario replay failed" });
     } finally {
       setRunning(null);
     }
@@ -81,9 +81,9 @@ export default function ScenariosAndResiliencePage() {
       setBeforeRanks(bRes.before);
       const cRes = await api.replayScenario("C");
       setQueue(cRes.after_queue);
-      setStatusMsg("Reset baseline and replayed Scenarios B + C together for judge inspection.");
+      setStatusMsg({ type: "ok", text: "Reset baseline and replayed Scenarios B + C together for judge inspection." });
     } catch (e) {
-      setStatusMsg(e instanceof Error ? e.message : "B+C replay failed");
+      setStatusMsg({ type: "err", text: e instanceof Error ? e.message : "B+C replay failed" });
     } finally {
       setRunning(null);
     }
@@ -96,9 +96,9 @@ export default function ScenariosAndResiliencePage() {
     try {
       await api.resetScenarios();
       await loadQueue();
-      setStatusMsg("Reset all tables cleanly back to Data_Pack baseline + 28d extended history.");
+      setStatusMsg({ type: "ok", text: "Reset all tables cleanly back to Data_Pack baseline + 28d extended history." });
     } catch (e) {
-      setStatusMsg(e instanceof Error ? e.message : "Reset failed");
+      setStatusMsg({ type: "err", text: e instanceof Error ? e.message : "Reset failed" });
     } finally {
       setRunning(null);
     }
@@ -114,7 +114,7 @@ export default function ScenariosAndResiliencePage() {
       await api.toggleResilience(patch);
       await loadQueue();
     } catch (e) {
-      setStatusMsg(e instanceof Error ? e.message : "Resilience toggle failed");
+      setStatusMsg({ type: "err", text: e instanceof Error ? e.message : "Resilience toggle failed" });
     }
   };
 
@@ -124,7 +124,7 @@ export default function ScenariosAndResiliencePage() {
       const res = await api.runInvalidIngestTest();
       setInvalidTestRes(res);
     } catch (e) {
-      setStatusMsg(e instanceof Error ? e.message : "Invalid ingest test failed");
+      setStatusMsg({ type: "err", text: e instanceof Error ? e.message : "Invalid ingest test failed" });
     }
   };
 
@@ -162,9 +162,19 @@ export default function ScenariosAndResiliencePage() {
       </div>
 
       {statusMsg && (
-        <div className="rounded-xl border border-sky-500/40 bg-sky-950/40 px-4 py-3 text-xs text-sky-200 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-sky-400 shrink-0" />
-          <span>{statusMsg}</span>
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs flex items-center gap-2 ${
+            statusMsg.type === "ok"
+              ? "border-sky-500/40 bg-sky-950/40 text-sky-200"
+              : "border-rose-500/40 bg-rose-950/40 text-rose-200"
+          }`}
+        >
+          {statusMsg.type === "ok" ? (
+            <CheckCircle2 className="h-4 w-4 text-sky-400 shrink-0" />
+          ) : (
+            <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+          )}
+          <span>{statusMsg.text}</span>
         </div>
       )}
 

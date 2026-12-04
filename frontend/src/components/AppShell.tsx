@@ -61,6 +61,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setAuthRole(getStoredRole());
+    const onAuthRequired = (ev: Event) => {
+      const custom = ev as CustomEvent<string>;
+      setAuthError(custom.detail || "Operator or Admin API key required for this action.");
+      setAuthModalOpen(true);
+    };
+    window.addEventListener("neuraflow:auth-required", onAuthRequired);
+    return () => window.removeEventListener("neuraflow:auth-required", onAuthRequired);
   }, []);
 
   useEffect(() => {
