@@ -19,6 +19,12 @@ from app.ingestion.loader import load_baseline_datapack
 async def lifespan(app: FastAPI):
     setup_logging()
     log_event("startup", "Initializing NeuraFlow backend", env=settings.APP_ENV)
+    if settings.APP_ENV == "production" and not settings.ADMIN_DEMO_KEY.strip():
+        log_event(
+            "startup",
+            "ADMIN_DEMO_KEY is not set in production; protected mutations will fail closed (503) while read-only routes stay live.",
+            level="WARNING",
+        )
     try:
         init_db()
         with SessionLocal() as db:

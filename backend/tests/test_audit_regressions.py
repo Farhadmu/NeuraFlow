@@ -231,3 +231,20 @@ def test_pii_redaction_and_ingest_privacy(client: TestClient):
     pii_row = next((l for l in logs_auth if l["record_id"] == "BAD-PII"), None)
     assert pii_row is not None
     assert "01712345678" not in str(pii_row["raw_payload"])
+
+
+def test_production_config_boot_resilience():
+    from app.core.config import Settings
+
+    # Production with empty ADMIN_DEMO_KEY must NOT crash startup/alembic
+    prod_ok = Settings(
+        APP_ENV="production",
+        DATABASE_URL="postgresql://user:pass@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require",
+        ALLOW_SQLITE_FALLBACK=False,
+        ADMIN_DEMO_KEY="",
+    )
+    assert prod_ok.APP_ENV == "production"
+
+    # Production with SQLite must still be rejected
+    with pytest.raises(ValueError):
+        Settings(APP_ENV="production", DATABASE_URL="sqlite:///bad.db", ALLOW_SQLITE_FALLBACK=False)

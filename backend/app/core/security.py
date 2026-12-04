@@ -34,6 +34,14 @@ def resolve_caller_role(
     if not settings.REQUIRE_AUTH_FOR_MUTATIONS and not admin_key and not operator_key and settings.APP_ENV != "production":
         return "admin_dev_open"
 
+    # In production, if ADMIN_DEMO_KEY is not configured yet, fail closed on mutations
+    # without crashing read-only health/dashboard startup.
+    if settings.APP_ENV == "production" and not admin_key and not operator_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Server misconfigured: set ADMIN_DEMO_KEY (and optional OPERATOR_API_KEY) in Render Environment to unlock mutations.",
+        )
+
     if not token:
         raise HTTPException(
             status_code=401,

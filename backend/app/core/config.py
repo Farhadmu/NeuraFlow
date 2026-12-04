@@ -88,8 +88,6 @@ class Settings(BaseSettings):
                 raise ValueError("ALLOW_SQLITE_FALLBACK must be false in production.")
             if self.DATABASE_URL.startswith("sqlite"):
                 raise ValueError("SQLite DATABASE_URL is forbidden in production.")
-            if not self.ADMIN_DEMO_KEY or len(self.ADMIN_DEMO_KEY.strip()) < 8:
-                raise ValueError("ADMIN_DEMO_KEY (min 8 chars) must be configured in production.")
         return self
 
 
