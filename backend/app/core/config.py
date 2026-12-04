@@ -15,12 +15,13 @@ WORKSPACE_ROOT = BACKEND_ROOT.parent
 def _default_data_pack_dir() -> str:
     candidates = [
         WORKSPACE_ROOT / "Data_Pack" / "Data_Pack",
+        BACKEND_ROOT / "Data_Pack" / "Data_Pack",
         BACKEND_ROOT / "Data_Pack",
         Path("/app/Data_Pack/Data_Pack"),
         Path("/app/Data_Pack"),
     ]
     for c in candidates:
-        if c.exists():
+        if c.exists() and (c / "samples").exists():
             return str(c)
     return str(WORKSPACE_ROOT / "Data_Pack" / "Data_Pack")
 
@@ -56,10 +57,10 @@ class Settings(BaseSettings):
             try:
                 parsed = json.loads(raw)
                 if isinstance(parsed, list):
-                    return [str(x).strip() for x in parsed if str(x).strip()]
+                    return [str(x).strip().rstrip("/") for x in parsed if str(x).strip()]
             except Exception:
                 pass
-        return [item.strip() for item in raw.split(",") if item.strip()]
+        return [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
 
     @property
     def data_pack_path(self) -> Path:
