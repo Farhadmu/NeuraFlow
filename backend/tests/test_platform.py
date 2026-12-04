@@ -163,6 +163,27 @@ def test_scenario_c_per_dma_degraded_vs_live(client: TestClient):
     assert dhn["roles"]["role2_hydraulic"]["contributing_signals"]["is_degraded"] is False
 
 
+def test_scenarios_b_and_c_together_on_baseline(client: TestClient):
+    """Tie-breaker check (Section 9): Replay B and C together on the same baseline."""
+    client.post("/api/v1/scenarios/reset", headers=ADMIN_HEADERS)
+    assert client.post("/api/v1/scenarios/B/replay", headers=OP_HEADERS).status_code == 200
+    c_res = client.post("/api/v1/scenarios/C/replay", headers=OP_HEADERS)
+    assert c_res.status_code == 200
+    after = c_res.json()["after_queue"]
+    assert set(["B", "C"]).issubset(set(after["active_scenarios"]))
+    assert after["global_ingest_status"] == "degraded"
+
+    gul = next(x for x in after["queue"] if x["dma_id"] == "DMA-GUL-014")
+    mdp = next(x for x in after["queue"] if x["dma_id"] == "DMA-MDP-007")
+    dhn = next(x for x in after["queue"] if x["dma_id"] == "DMA-DHN-003")
+
+    assert gul["degraded_mode"] is True
+    assert mdp["degraded_mode"] is True
+    assert dhn["degraded_mode"] is False
+    assert dhn["pattern_type"] == "report_driven_suspicion"
+    assert dhn["recommended_next_action"] == "verification_first_field_check"
+
+
 def test_scenario_d_combined_heat_and_leak(client: TestClient):
     client.post("/api/v1/scenarios/reset", headers=ADMIN_HEADERS)
     r = client.post("/api/v1/scenarios/D/replay", headers=OP_HEADERS)

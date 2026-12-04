@@ -5,7 +5,7 @@ All tests and benchmarks below were executed directly against the updated codeba
 ## 1. Automated Backend Regression Suite (`pytest backend/tests -v`)
 
 - **Command**: `.venv\Scripts\python.exe -m pytest backend\tests -v`
-- **Result**: **19 passed, 0 failed** in `13.39s`
+- **Result**: **21 passed, 0 failed** in `11.71s`
 
 ### Regression & Unit Coverage
 1. **Audit Regression Suite (`backend/tests/test_audit_regressions.py`)**:
@@ -16,7 +16,7 @@ All tests and benchmarks below were executed directly against the updated codeba
 2. **Intelligence Role Unit Tests (`backend/tests/test_intelligence_roles.py`)**:
    - Role 1 billing vs heat surge vs physical leak separation; Role 2 confidence reduction on stale/offline sensors; Role 3 Banglish detection, clustering & burst dampening; Role 5 conflict handling & missing-role degradation.
 3. **Platform & Scenario Integration Tests (`backend/tests/test_platform.py`)**:
-   - Scenario A (`DMA-JTR-002` `billing_batch_artifact`), Scenario B (`DMA-DHN-003` `report_driven_suspicion`, `confidence <= 0.50`, verification-first), **Scenario C per-DMA check** (`DMA-GUL-014` stale `degraded_mode=True`, `DMA-MDP-007` offline `degraded_mode=True`, `DMA-DHN-003` `degraded_mode=False` while `global_ingest_status="degraded"`), Scenario D (`DMA-MDP-007` `combined_leak_and_demand` Rank #1), Scenario E (`WO-8831` closed preserving `crew_lead_night`, `DMA-GUL-014` normalized), and all resilience fallbacks.
+   - Scenario A (`DMA-JTR-002` `billing_batch_artifact`), Scenario B (`DMA-DHN-003` `report_driven_suspicion`, `confidence <= 0.50`, verification-first), **Scenario C per-DMA check** (`DMA-GUL-014` stale `degraded_mode=True`, `DMA-MDP-007` offline `degraded_mode=True`, `DMA-DHN-003` `degraded_mode=False` while `global_ingest_status="degraded"`), **Scenarios B + C replayed together** (`test_scenarios_b_and_c_together_on_baseline`), Scenario D (`DMA-MDP-007` `combined_leak_and_demand` Rank #1), Scenario E (`WO-8831` closed preserving `crew_lead_night`, `DMA-GUL-014` normalized), `test_production_config_boot_resilience`, and all resilience fallbacks.
 
 ## 2. Offline Validation Evidence (`ground_truth_tag` & `holdout_injection.csv`)
 

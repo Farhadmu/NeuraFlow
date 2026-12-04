@@ -403,6 +403,13 @@ export default function CommandOverviewPage() {
                     <span className="text-white">{selected.pattern_type}</span>
                   </div>
                   <div>
+                    <span className="text-slate-500">Evidence:</span>{" "}
+                    {Number(selected.roles.role1_temporal.contributing_signals.night_flow_pct_vs_baseline ?? 0) >= 0 ? "+" : ""}
+                    {Number(selected.roles.role1_temporal.contributing_signals.night_flow_pct_vs_baseline ?? 0).toFixed(1)}% night flow vs 28d baseline ·{" "}
+                    {Number(selected.roles.role3_nlp.contributing_signals.total_reports ?? 0)} report(s) ({Number(selected.roles.role3_nlp.contributing_signals.unique_clusters ?? 0)} cluster) ·{" "}
+                    {Number(selected.roles.role2_hydraulic.contributing_signals.open_work_orders_count ?? 0)} open WO (oldest {Number(selected.roles.role2_hydraulic.contributing_signals.oldest_open_wo_days ?? 0).toFixed(0)}d)
+                  </div>
+                  <div>
                     <span className="text-slate-500">Impact:</span> NRW{" "}
                     {String(selected.roles.role4_impact.contributing_signals.nrw_band_kl_day || "0")} kL/day ·{" "}
                     {String(selected.roles.role4_impact.contributing_signals.critical_sites_count || 0)} critical site(s)
