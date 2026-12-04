@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import List
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,9 +34,9 @@ class Settings(BaseSettings):
 
     APP_ENV: str = "development"
     APP_NAME: str = "NeuraFlow Water Loss & Leak Prioritization API"
-    APP_VERSION: str = "1.0.0"
-    POLICY_VERSION: str = "fusion-policy-v1.2"
-    MODEL_VERSION: str = "nrw-ensemble-v1.1"
+    APP_VERSION: str = "1.1.0"
+    POLICY_VERSION: str = "fusion-policy-v1.3"
+    MODEL_VERSION: str = "mcda-hydraulic-v1.2"
 
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/neurahack"
     ALLOW_SQLITE_FALLBACK: bool = False
@@ -45,7 +44,11 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     DATA_PACK_DIR: str = Field(default_factory=_default_data_pack_dir)
     OPERATIONAL_CLOCK_UTC: str = "2025-12-01T18:30:00Z"
+
+    # Security / RBAC keys (never expose via NEXT_PUBLIC_*)
     ADMIN_DEMO_KEY: str = ""
+    OPERATOR_API_KEY: str = ""
+    REQUIRE_AUTH_FOR_MUTATIONS: bool = True
 
     @property
     def cors_origins_list(self) -> List[str]:
@@ -72,12 +75,22 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def normalize_postgres_url(cls, v: str) -> str:
-        # Normalize Render/Supabase postgres:// and postgresql:// URIs to psycopg2 driver for SQLAlchemy 2.1+
         if v.startswith("postgres://"):
             return "postgresql+psycopg2://" + v[len("postgres://"):]
         if v.startswith("postgresql://"):
             return "postgresql+psycopg2://" + v[len("postgresql://"):]
         return v
+
+    @model_validator(mode="after")
+    def validate_production_constraints(self) -> "Settings":
+        if self.APP_ENV == "production":
+            if self.ALLOW_SQLITE_FALLBACK:
+                raise ValueError("ALLOW_SQLITE_FALLBACK must be false in production.")
+            if self.DATABASE_URL.startswith("sqlite"):
+                raise ValueError("SQLite DATABASE_URL is forbidden in production.")
+            if not self.ADMIN_DEMO_KEY or len(self.ADMIN_DEMO_KEY.strip()) < 8:
+                raise ValueError("ADMIN_DEMO_KEY (min 8 chars) must be configured in production.")
+        return self
 
 
 settings = Settings()

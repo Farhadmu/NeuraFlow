@@ -92,10 +92,13 @@ export default function ScenariosAndResiliencePage() {
   const handleReset = async () => {
     setRunning("RESET");
     setBeforeRanks(null);
+    setStatusMsg(null);
     try {
       await api.resetScenarios();
       await loadQueue();
       setStatusMsg("Reset all tables cleanly back to Data_Pack baseline + 28d extended history.");
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Reset failed");
     } finally {
       setRunning(null);
     }
@@ -106,13 +109,23 @@ export default function ScenariosAndResiliencePage() {
     disabled_roles?: string[];
     simulate_db_degraded?: boolean;
   }) => {
-    await api.toggleResilience(patch);
-    await loadQueue();
+    setStatusMsg(null);
+    try {
+      await api.toggleResilience(patch);
+      await loadQueue();
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Resilience toggle failed");
+    }
   };
 
   const handleInvalidIngest = async () => {
-    const res = await api.runInvalidIngestTest();
-    setInvalidTestRes(res);
+    setStatusMsg(null);
+    try {
+      const res = await api.runInvalidIngestTest();
+      setInvalidTestRes(res);
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Invalid ingest test failed");
+    }
   };
 
   const resFlags = queue?.resilience_flags;

@@ -8,10 +8,10 @@ NeuraFlow is an end-to-end decision-support platform for water utility operation
 
 - **5-Module Modular Intelligence Pipeline**:
   1. **Role 1 — Temporal & NRW Anomaly (`role1_temporal.py`)**: 28-day baseline comparison, apparent loss (`inflow_kl - metered_consumption_kl`), tabular upper CUSUM drift detection, and `scikit-learn` Isolation Forest multivariate outlier scoring. Distinguishes physical leaks, billing-batch artifacts, heat demand surges, and combined heat+leak stress.
-  2. **Role 2 — Hydraulic & Operational Stress (`role2_hydraulic.py`)**: Pressure drop severity, sensor `feed_status` (`live`/`stale`/`offline`), staleness delay tracking, and open work-order SLA/age pressure.
+  2. **Role 2 — Hydraulic & Operational Stress (`role2_hydraulic.py`)**: Per-DMA pressure drop severity, sensor `feed_status` (`live`/`stale`/`offline`) + staleness delay (isolated per DMA from global ingest status), and open work-order SLA/age pressure.
   3. **Role 3 — Citizen Report NLP (`role3_nlp.py`)**: Multilingual Bangla (`bn`), English (`en`), and Banglish (`mixed`) script & lexicon detection, TF-IDF character n-gram + canonical token clustering/deduplication, landmark-to-DMA gazetteer matching with ambiguity flagging, and viral burst dampening.
-  4. **Role 4 — Impact & Crew-Constrained Ranker (`role4_impact.py`)**: Estimates NRW volume band (kL/day), critical site exposure (hospitals, clinics, schools), SLA urgency, and shift crew limits (`crews.csv`) via interpretable Ridge ranking + deterministic Fallback Ranker when model service is unavailable.
-  5. **Role 5 — Evidence Fusion & Uncertainty Policy Engine (`role5_fusion.py`)**: Resolves signal conflicts (e.g., report flood vs flat metrics → verification-first), caps confidence and enters degraded mode on stale/offline sensors, produces bilingual English + Bangla alerts bound strictly to stored metrics, and never auto-dispatches crews.
+  4. **Role 4 — Transparent MCDA Impact & Crew-Constrained Ranker (`role4_impact.py`)**: Deterministic linear multi-criteria ranking with explicit factor contributions, real shift-window + `max_jobs_per_shift` + crew-type compatibility (`crew_scheduler.py`), evidence-coverage confidence, and simplified `fallback_rule_ranker`.
+  5. **Role 5 — Evidence Fusion & Uncertainty Policy Engine (`role5_fusion.py`)**: Resolves signal conflicts (e.g., report flood vs flat metrics → verification-first), caps confidence and enters per-DMA degraded mode on stale/offline sensors, produces bilingual English + Bangla alerts bound strictly to stored metrics, and never auto-dispatches crews.
 - **Full Operator Command UI (Next.js + TypeScript + Tailwind + Recharts + Leaflet)**:
   - Ranked Priority Queue & Multi-Role Evidence Inspector (`/`)
   - DMA Time-Series & NRW Analytics (`/dmas`)
@@ -24,6 +24,7 @@ NeuraFlow is an end-to-end decision-support platform for water utility operation
 ## Quick Start (Docker Compose — Single Command)
 
 ```bash
+cp .env.example .env   # Set POSTGRES_PASSWORD, ADMIN_DEMO_KEY, OPERATOR_API_KEY
 docker compose up --build
 ```
 - Frontend UI: `http://localhost:3000`

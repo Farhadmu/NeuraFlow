@@ -6,7 +6,7 @@ export interface RoleOutput {
   confidence_score: number;
   confidence_label: "low" | "medium" | "high";
   supporting_evidence: string[];
-  contributing_signals: Record<string, string | number | boolean | null>;
+  contributing_signals: Record<string, unknown>;
   limitations: string[];
   recommended_next_action: string;
   human_review_required: boolean;
@@ -185,9 +185,12 @@ export interface CrewInfo {
   shift: string;
   shift_start: string;
   shift_end: string;
+  in_shift?: boolean;
   status: "available" | "busy" | "off_shift";
   base_zone_code: string | null;
   max_jobs_per_shift: number;
+  active_jobs?: number;
+  remaining_capacity?: number;
 }
 
 export interface IngestLogItem {
@@ -217,6 +220,7 @@ export interface HealthResponse {
     disabled_roles: string[];
     simulate_db_degraded: boolean;
   };
+  auth_required?: boolean;
   uptime_seconds: number;
   ts: string;
 }

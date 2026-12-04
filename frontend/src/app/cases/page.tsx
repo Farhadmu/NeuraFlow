@@ -407,6 +407,7 @@ export default function CasesPage() {
                   <th className="px-4 py-2">Crew</th>
                   <th className="px-4 py-2">Type</th>
                   <th className="px-4 py-2">Shift</th>
+                  <th className="px-4 py-2">Workload</th>
                   <th className="px-4 py-2">Status</th>
                   <th className="px-4 py-2">Role</th>
                 </tr>
@@ -418,7 +419,12 @@ export default function CasesPage() {
                       {cr.crew_id} <span className="text-slate-400 font-normal">({cr.crew_name})</span>
                     </td>
                     <td className="px-4 py-2">{cr.crew_type}</td>
-                    <td className="px-4 py-2">{cr.shift}</td>
+                    <td className="px-4 py-2">
+                      {cr.shift} {cr.in_shift ? "(on)" : "(off)"}
+                    </td>
+                    <td className="px-4 py-2 font-mono">
+                      {cr.active_jobs ?? 0}/{cr.max_jobs_per_shift} ({cr.remaining_capacity ?? cr.max_jobs_per_shift} free)
+                    </td>
                     <td className="px-4 py-2">
                       <span
                         className={`px-2 py-0.5 rounded text-[11px] font-medium ${

@@ -45,7 +45,6 @@ def fuse_dma_intelligence(
         bool(role2.contributing_signals.get("is_degraded"))
         or "stale" in (role1.details.get("quality_flags") or [])
         or "estimated" in (role1.details.get("quality_flags") or [])
-        or global_ingest_status in ("degraded", "down")
     )
 
     signal_disagreements: List[str] = []

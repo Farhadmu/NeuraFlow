@@ -6,9 +6,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import REQUEST_METRICS, router
+from app.api.routes import router
 from app.core.config import settings
 from app.core.logging_config import log_event, setup_logging
+from app.core.metrics import record_http_request
 from app.db.models import DMA
 from app.db.session import SessionLocal, init_db
 from app.ingestion.loader import load_baseline_datapack
@@ -35,7 +36,7 @@ app = FastAPI(
     description=(
         "NeuraHack 2026 Water Loss & Leak Prioritization Command Platform API. "
         "Fuses Temporal/NRW Anomaly, Hydraulic Stress, Multilingual Citizen NLP, "
-        "and Impact/Crew Constraints with uncertainty-aware policy guardrails."
+        "and Transparent MCDA Impact/Crew Constraints with uncertainty-aware policy guardrails."
     ),
     lifespan=lifespan,
 )
@@ -55,16 +56,13 @@ async def observability_middleware(request: Request, call_next):
     try:
         response = await call_next(request)
         elapsed_ms = (time.perf_counter() - start) * 1000.0
-        REQUEST_METRICS["total_requests"] += 1
-        REQUEST_METRICS["latency_ms_sum"] += elapsed_ms
-        if response.status_code >= 500:
-            REQUEST_METRICS["error_count"] += 1
+        record_http_request(elapsed_ms, response.status_code >= 500)
         response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.2f}"
         response.headers["X-Policy-Version"] = settings.POLICY_VERSION
         return response
     except Exception:
-        REQUEST_METRICS["total_requests"] += 1
-        REQUEST_METRICS["error_count"] += 1
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        record_http_request(elapsed_ms, True)
         raise
 
 

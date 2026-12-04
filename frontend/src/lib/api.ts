@@ -13,18 +13,49 @@ const API_BASE = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
 
+const KEY_STORAGE = "neuraflow_operator_key";
+const ROLE_STORAGE = "neuraflow_operator_role";
+
 export function getApiBaseUrl(): string {
   return API_BASE;
 }
 
+export function getStoredApiKey(): string {
+  if (typeof window === "undefined") return "";
+  return window.sessionStorage.getItem(KEY_STORAGE) || "";
+}
+
+export function getStoredRole(): string {
+  if (typeof window === "undefined") return "";
+  return window.sessionStorage.getItem(ROLE_STORAGE) || "";
+}
+
+export function setStoredAuth(key: string, role: string): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(KEY_STORAGE, key);
+  window.sessionStorage.setItem(ROLE_STORAGE, role);
+}
+
+export function clearStoredAuth(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(KEY_STORAGE);
+  window.sessionStorage.removeItem(ROLE_STORAGE);
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
+  const key = getStoredApiKey();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (key && !headers["X-API-Key"]) {
+    headers["X-API-Key"] = key;
+  }
+
   const res = await fetch(url, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
+    headers,
     cache: "no-store",
   });
   if (!res.ok) {
@@ -35,12 +66,21 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       detail = await res.text();
     }
+    if (res.status === 401 || res.status === 403) {
+      detail = `${detail} (Click 'Unlock Operator Key' in the top bar to authenticate.)`;
+    }
     throw new Error(detail);
   }
   return res.json() as Promise<T>;
 }
 
 export const api = {
+  authStatus: () => apiFetch<{ auth_required: boolean }>("/api/v1/auth/status"),
+  verifyKey: (key: string) =>
+    apiFetch<{ authenticated: boolean; role: string }>("/api/v1/auth/verify", {
+      method: "POST",
+      headers: { "X-API-Key": key },
+    }),
   health: () => apiFetch<HealthResponse>("/health"),
   metrics: () => apiFetch<Record<string, unknown>>("/metrics"),
   queue: () => apiFetch<PriorityQueueResponse>("/api/v1/prioritization/queue"),
@@ -84,7 +124,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ dma_id: dmaId, actor }),
     }),
-  crews: () => apiFetch<{ crews: CrewInfo[] }>("/api/v1/crews"),
+  crews: () => apiFetch<{ reference_clock_utc?: string; crews: CrewInfo[] }>("/api/v1/crews"),
   workOrders: () => apiFetch<{ work_orders: Array<Record<string, unknown>> }>("/api/v1/work-orders"),
   ingestLogs: (status?: string) =>
     apiFetch<{ total: number; logs: IngestLogItem[] }>(

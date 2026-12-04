@@ -113,7 +113,7 @@ def test_role5_fusion_handles_conflict_and_missing_role():
         {"report_id": "R4", "cluster_id": "CLU-2", "inferred_duplicate_of": "R3", "detected_language": "en", "report_category": "low_pressure", "text": "low pressure"},
         {"report_id": "R5", "cluster_id": "CLU-2", "inferred_duplicate_of": "R3", "detected_language": "en", "report_category": "low_pressure", "text": "low pressure"},
     ], role_available=True)
-    r4 = analyze_impact_and_priority(dma, [], [], [], r1, r2, r3, clock, model_service_available=True)
+    r4 = analyze_impact_and_priority(dma, [], [], [], [], r1, r2, r3, clock, model_service_available=True)
     fused = fuse_dma_intelligence(dma, r1, r2, r3, r4)
     assert fused["pattern_type"] == "report_driven_suspicion"
     assert "role2_hydraulic" in fused["missing_roles"]

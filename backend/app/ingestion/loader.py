@@ -11,7 +11,8 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.logging_config import log_event
+from app.core.logging_config import log_event, sanitize_payload
+from app.core.metrics import record_ingest
 from app.db.models import (
     CaseAuditLog,
     CitizenReport,
@@ -531,8 +532,9 @@ def ingest_metrics_csv_rows(
         except Exception as exc:
             rejected += 1
             reason = str(exc)
+            safe_row = sanitize_payload(dict(row))
             rejected_details.append(
-                {"row_number": idx, "dma_id": raw_dma, "reason": reason, "raw": dict(row)}
+                {"row_number": idx, "dma_id": raw_dma, "reason": reason, "raw": safe_row}
             )
             db.add(
                 IngestLog(
@@ -543,7 +545,7 @@ def ingest_metrics_csv_rows(
                     record_id=raw_dma,
                     status="rejected",
                     reason=reason,
-                    raw_payload=dict(row),
+                    raw_payload=safe_row,
                     ts=now,
                 )
             )
@@ -559,6 +561,7 @@ def ingest_metrics_csv_rows(
             ts=now,
         )
     )
+    record_ingest(accepted, rejected)
     db.flush()
     return {
         "batch_id": batch_id,
@@ -624,6 +627,7 @@ def ingest_reports_csv_rows(
             rejected += 1
             reason = str(exc)
             rejected_details.append({"row_number": idx, "report_id": rid, "reason": reason})
+            safe_row = sanitize_payload(dict(row))
             db.add(
                 IngestLog(
                     batch_id=batch_id,
@@ -633,7 +637,7 @@ def ingest_reports_csv_rows(
                     record_id=rid,
                     status="rejected",
                     reason=reason,
-                    raw_payload=dict(row),
+                    raw_payload=safe_row,
                     ts=now,
                 )
             )
@@ -650,6 +654,7 @@ def ingest_reports_csv_rows(
             ts=now,
         )
     )
+    record_ingest(accepted, rejected)
     db.flush()
     return {
         "batch_id": batch_id,

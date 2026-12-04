@@ -82,7 +82,15 @@ def analyze_hydraulic_operational(
 
     metric_flags = list((latest_metric or {}).get("data_quality_flags") or ["ok"])
     has_stale_flag = "stale" in metric_flags or "estimated" in metric_flags
-    is_degraded = bool(stale_sensors or offline_sensors or has_stale_flag or global_ingest_status in ("degraded", "down"))
+    # Per-DMA degraded status depends strictly on this DMA's sensors and metric flags
+    # (or global ingest 'down' when the DMA has no live sensors).
+    # When global_ingest_status == "degraded" (Scenario C), DMAs with LIVE sensors remain live!
+    is_degraded = bool(
+        stale_sensors
+        or offline_sensors
+        or has_stale_flag
+        or (global_ingest_status == "down" and not live_sensors)
+    )
 
     # 2. Pressure events assessment
     sev_weights = {"low": 0.25, "medium": 0.60, "high": 0.90}
@@ -156,6 +164,10 @@ def analyze_hydraulic_operational(
         limitations.append(f"No dedicated pressure telemetry sensors registered for {dma_id}.")
     else:
         conf = 0.85 if pressure_events or live_sensors else 0.72
+        if global_ingest_status == "degraded" and live_sensors:
+            limitations.append(
+                f"Global pressure ingest is degraded, while local sensor(s) {[s['sensor_id'] for s in live_sensors]} remain LIVE."
+            )
         if pressure_score >= 0.55:
             classification = "active_hydraulic_stress"
         elif wo_stress >= 0.45:
